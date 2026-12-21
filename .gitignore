@@ -1,0 +1,11 @@
+# SDK-managed source checkouts / symlinks
+sources/
+
+# Local machine overrides
+local.env
+
+# Generated state
+.state/
+
+# IDE files
+.idea/

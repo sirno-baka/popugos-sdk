@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+sdk="$(cd "$(dirname "$0")/.." && pwd)"
+rt="$sdk/.state/runtime/i686-unknown-popugos"
+cc="${CC:-gcc}"
+common=(-m32 -march=i686 -U__linux__ -U__gnu_linux__ -Ulinux -mno-sse -mno-sse2 -mno-mmx -ffreestanding -fno-pie -fno-stack-protector
+        -nostdinc -isystem "$rt/include" -isystem "$("$cc" -print-file-name=include)")
+for arg in "$@"; do
+  case "$arg" in -c|-S|-E|-M|-MM) exec "$cc" "${common[@]}" "$@" ;; esac
+done
+exec "$cc" "${common[@]}" -nostdlib -static -no-pie -Wl,--build-id=none -Wl,--gc-sections \
+  -Wl,-e,_start "$rt/lib/crt0.o" "$@" -L"$rt/lib" -Wl,--start-group -lpopugosrt -lgcc -Wl,--end-group
