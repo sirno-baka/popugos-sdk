@@ -1,0 +1,52 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -343,6 +343,8 @@
+ /// You can get one from [`TlsConnector::builder()`](TlsConnector::builder)
+ #[allow(clippy::struct_excessive_bools)]
+ pub struct TlsConnectorBuilder {
++    #[cfg(target_os = "popugos")]
++    max_send_fragment: Option<u16>,
+     identity: Option<Identity>,
+     min_protocol: Option<Protocol>,
+     max_protocol: Option<Protocol>,
+@@ -356,6 +358,13 @@
+ }
+ 
+ impl TlsConnectorBuilder {
++    /// Limit outgoing TLS record payloads on legacy PopugOS network hardware.
++    #[cfg(target_os = "popugos")]
++    pub fn max_send_fragment(&mut self, size: u16) -> &mut TlsConnectorBuilder {
++        self.max_send_fragment = Some(size);
++        self
++    }
++
+     /// Sets the identity to be used for client certificate authentication.
+     pub fn identity(&mut self, identity: Identity) -> &mut TlsConnectorBuilder {
+         self.identity = Some(identity);
+@@ -486,6 +495,8 @@
+     #[must_use]
+     pub fn builder() -> TlsConnectorBuilder {
+         TlsConnectorBuilder {
++            #[cfg(target_os = "popugos")]
++            max_send_fragment: None,
+             identity: None,
+             min_protocol: Some(Protocol::Tlsv12),
+             max_protocol: None,
+--- a/src/imp/openssl.rs
++++ b/src/imp/openssl.rs
+@@ -285,6 +285,15 @@
+ impl TlsConnector {
+     pub fn new(builder: &TlsConnectorBuilder) -> Result<TlsConnector, Error> {
+         let mut connector = SslConnector::builder(SslMethod::tls())?;
++        #[cfg(target_os = "popugos")]
++        if let Some(size) = builder.max_send_fragment {
++            // SSL_CTX_set_max_send_fragment is a C macro (ssl.h).
++            const SSL_CTRL_SET_MAX_SEND_FRAGMENT: i32 = 52;
++            if unsafe { openssl_sys::SSL_CTX_ctrl(connector.as_ptr(), SSL_CTRL_SET_MAX_SEND_FRAGMENT, size.into(), std::ptr::null_mut()) } != 1 {
++                return Err(ErrorStack::get().into());
++            }
++        }
++
+ 
+         // We need to load these separately so an error on one doesn't prevent the other from loading.
+         if let Some(cert_file) = &PROBE_RESULT.cert_file {

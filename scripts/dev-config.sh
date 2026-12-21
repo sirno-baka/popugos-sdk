@@ -12,6 +12,8 @@ require_dir "$MIO_SRC" mio
 require_dir "$SOCKET2_SRC" socket2
 require_dir "$TOKIO_SRC" tokio
 
+bash "$SDK_ROOT/scripts/prepare-rust-tls.sh"
+
 CFG_DIR="$FELIX_DIR/std-apps/.cargo"
 CFG="$CFG_DIR/config.local.toml"
 mkdir -p "$CFG_DIR"
@@ -23,6 +25,8 @@ cat > "$CFG" <<EOF
 mio = { path = "$MIO_SRC" }
 socket2 = { path = "$SOCKET2_SRC" }
 tokio = { path = "$TOKIO_SRC/tokio" }
+libc = { path = "$SDK_ROOT/sources/libc" }
+native-tls = { path = "$SDK_ROOT/sources/native-tls" }
 EOF
 
 echo "Wrote local Cargo overlay: $CFG"

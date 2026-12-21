@@ -1,0 +1,117 @@
+--- a/crypto/bio/bio_sock.c
++++ b/crypto/bio/bio_sock.c
+@@ -40,6 +40,9 @@
+ #endif
+ #endif
+ #include "internal/sockets.h" /* for openssl_fdset() */
++#ifdef POPUGOS
++#include <fcntl.h>
++#endif
+ 
+ #ifndef OPENSSL_NO_DEPRECATED_1_1_0
+ int BIO_get_host_ip(const char *str, unsigned char *ip)
+@@ -125,7 +128,13 @@
+      * Caching gethostbyname() results forever is wrong, so we have to let
+      * the true gethostbyname() worry about this
+      */
++#ifdef POPUGOS
++    (void)name;
++    ERR_raise(ERR_LIB_BIO, ERR_R_UNSUPPORTED);
++    return NULL;
++#else
+     return gethostbyname(name);
++#endif
+ }
+ #endif
+ 
+--- a/crypto/bio/bio_addr.c
++++ b/crypto/bio/bio_addr.c
+@@ -775,6 +775,7 @@
+         }
+     } else {
+ #endif
++#ifndef POPUGOS
+         const struct hostent *he;
+ /*
+  * Because struct hostent is defined for 32-bit pointers only with
+@@ -967,6 +968,9 @@
+         }
+     err:
+         CRYPTO_THREAD_unlock(bio_lookup_lock);
++#else
++        ERR_raise(ERR_LIB_BIO, ERR_R_UNSUPPORTED);
++#endif
+     }
+ 
+     return ret;
+--- a/crypto/bio/bss_log.c
++++ b/crypto/bio/bss_log.c
+@@ -24,7 +24,7 @@
+ 
+ #if defined(OPENSSL_SYS_WINCE)
+ #elif defined(OPENSSL_SYS_WIN32)
+-#elif defined(__wasi__)
++#elif defined(__wasi__) || defined(POPUGOS)
+ #define NO_SYSLOG
+ #elif defined(OPENSSL_SYS_VMS)
+ #include <opcdef.h>
+--- a/crypto/uid.c
++++ b/crypto/uid.c
+@@ -10,7 +10,7 @@
+ #include <openssl/crypto.h>
+ #include <openssl/opensslconf.h>
+ 
+-#if defined(OPENSSL_SYS_WIN32) || defined(OPENSSL_SYS_VXWORKS) || defined(OPENSSL_SYS_UEFI) || defined(__wasi__)
++#if defined(OPENSSL_SYS_WIN32) || defined(OPENSSL_SYS_VXWORKS) || defined(OPENSSL_SYS_UEFI) || defined(__wasi__) || defined(POPUGOS)
+ 
+ int OPENSSL_issetugid(void)
+ {
+--- a/providers/implementations/rands/seeding/rand_unix.c
++++ b/providers/implementations/rands/seeding/rand_unix.c
+@@ -22,8 +22,10 @@
+ #include "prov/seeding.h"
+ 
+ #ifndef OPENSSL_SYS_UEFI
+-#ifdef __linux
++#if defined(__linux) && !defined(POPUGOS)
++#ifndef POPUGOS
+ #include <sys/syscall.h>
++#endif
+ #ifdef DEVRANDOM_WAIT
+ #include <sys/shm.h>
+ #include <sys/utsname.h>
+@@ -329,6 +331,12 @@
+  */
+ static ssize_t syscall_random(void *buf, size_t buflen)
+ {
++#ifdef POPUGOS
++    long r=355;
++    __asm__ volatile("int $0x80" : "+a"(r) : "b"(buf), "c"(buflen), "d"(0) : "memory", "cc");
++    if (r < 0) { errno = -r; return -1; }
++    return r;
++#else
+     /*
+      * Note: 'buflen' equals the size of the buffer which is used by the
+      * get_entropy() callback of the RAND_DRBG. It is roughly bounded by
+@@ -401,6 +409,7 @@
+ #else
+     errno = ENOSYS;
+     return -1;
++#endif
+ #endif
+ }
+ #endif /* defined(OPENSSL_RAND_SEED_GETRANDOM) */
+--- /dev/null
++++ b/compat/netinet/tcp.h
+@@ -0,0 +1,4 @@
++#ifndef POPUGOS_TCP_H
++#define POPUGOS_TCP_H
++#define TCP_NODELAY 1
++#endif
+--- /dev/null
++++ b/compat/sys/ioctl.h
+@@ -0,0 +1,4 @@
++#ifndef POPUGOS_IOCTL_H
++#define POPUGOS_IOCTL_H
++int ioctl(int, unsigned long, ...);
++#endif

@@ -1,0 +1,4 @@
+#!/bin/sh
+# OpenSSL exports CC when probing the compiler. Do not recurse into the wrapper.
+unset CC
+exec "$(dirname "$0")/popugos-cc" "$@"

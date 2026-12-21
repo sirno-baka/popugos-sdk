@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 RUNTIME_OUT="$SDK_ROOT/.state/runtime/$TARGET_TRIPLE"
 bash "$SDK_ROOT/scripts/build-newlib.sh"
-NEWLIB_BUILD="$SDK_ROOT/.state/newlib-build/i686-unknown-elf/newlib"
+NEWLIB_BUILD="$SDK_ROOT/.state/newlib-build-v4/i686-unknown-elf/newlib"
 NEWLIB_SRC="$SOURCES_DIR/newlib-4.6.0.20260123/newlib"
 mkdir -p "$RUNTIME_OUT/lib" "$RUNTIME_OUT/include/felix" "$RUNTIME_OUT/include/popugos" "$RUNTIME_OUT/obj"
 cp -a "$NEWLIB_SRC/libc/include/." "$RUNTIME_OUT/include/"
@@ -27,7 +27,7 @@ assert len(constants) >= 40
 PY
 for unit in heap platform c_alloc thread_state locks newlib_alloc pthread semaphore signal posix directory network dns crt_start; do
     "${CC:-gcc}" -m32 -march=i686 -U__linux__ -U__gnu_linux__ -Ulinux -mno-sse -mno-sse2 -mno-mmx \
-        -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-misleading-indentation -ffreestanding -fno-builtin \
+        -ffile-prefix-map="$SDK_ROOT"=/usr/src/popugos-sdk -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-misleading-indentation -ffreestanding -fno-builtin \
         -fno-stack-protector -fno-pic -fno-pie -fno-asynchronous-unwind-tables \
         -isystem "$RUNTIME_OUT/include" -c "$SDK_ROOT/runtime/src/$unit.c" -o "$RUNTIME_OUT/obj/$unit.o"
 done

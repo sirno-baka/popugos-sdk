@@ -47,3 +47,10 @@ runtime:
 .PHONY: runtime-test
 runtime-test:
 	bash scripts/test-runtime.sh
+
+.PHONY: openssl rust-tls
+openssl:
+	@bash scripts/build-openssl.sh
+
+rust-tls:
+	@bash scripts/prepare-rust-tls.sh

@@ -1,0 +1,19 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -363,6 +363,16 @@
+         pub use crate::xous::*;
+ 
+         prelude!();
++    } else if #[cfg(target_os = "popugos")] {
++        pub use core::ffi::{c_char,c_schar,c_uchar,c_short,c_ushort,c_int,c_uint,c_long,c_ulong,c_longlong,c_ulonglong,c_float,c_double};
++        pub type size_t = usize;
++        unsafe extern "C" { pub fn strlen(s: *const c_char) -> size_t; }
++        pub type time_t = i64;
++        pub type suseconds_t = core::ffi::c_long;
++        pub enum FILE {}
++        #[repr(C)]
++        #[derive(Clone, Copy)]
++        pub struct timeval { pub tv_sec: time_t, pub tv_usec: suseconds_t }
+     } else {
+         // non-supported targets: empty...
+     }
