@@ -9,3 +9,6 @@ local.env
 
 # IDE files
 .idea/
+
+# Shared input protocol host test artifacts
+/input/target/
